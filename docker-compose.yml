@@ -1,0 +1,28 @@
+version: "3.8"
+
+services:
+  app:
+    build: .
+    container_name: go-server-dialogs
+    restart: unless-stopped
+    ports:
+      - "8082:8082"
+    depends_on:
+      tarantool:
+        condition: service_started
+    env_file:
+      - .env
+
+  tarantool:
+    image: "tarantool/tarantool:3.5.0"
+    container_name: tarantool
+    ports:
+      - "3301:3301"
+      - "8081:8081"
+    environment:
+      TZ: UTC
+    volumes:
+      - "$PWD/volumes/tarantool/:/var/lib/tarantool"
+      - "$PWD/tarantool:/opt/tarantool"
+    command: ["tarantool", "/opt/tarantool/init.lua"]
+    restart: unless-stopped
