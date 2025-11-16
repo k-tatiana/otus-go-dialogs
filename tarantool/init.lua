@@ -25,13 +25,14 @@ box.once("app_init_v1", function()
 				{name = 'to_user_id', type = 'string'},
                 {name = 'message', type = 'string'},
                 {name = 'created_at', type = 'datetime'},
-				{name = 'user_pair_hash', type = 'unsigned'}
+				{name = 'user_pair_hash', type = 'unsigned'},
+                {name = 'dialog_id', type = 'string'}
             }
         })
     
     -- Primary index (index #0) on id and a non-unique secondary index on user_pair_hash
     box.space.dialogs:create_index('primary', {
-			parts = { 'user_pair_hash', 'created_at' },
+			parts = { 'dialog_id' },
 			type = 'TREE',
 			unique = true
 		})

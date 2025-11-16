@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 
+	"github.com/google/uuid"
 	"go.uber.org/zap"
 )
 
@@ -29,12 +30,16 @@ func (h *DialogHandler) SendDialog(w http.ResponseWriter, r *http.Request) {
 	}
 	h.logger.Info("Message: %s\n", zap.String("message", message))
 
-	if err := h.service.Send(ctx, body.FromUserID, body.ToUserID, message); err != nil {
+	dialogID := uuid.New()
+
+	if err := h.service.Send(ctx, body.FromUserID, body.ToUserID, message, dialogID); err != nil {
 		h.logger.Error("Error sending message: %v\n", zap.Error(err))
 		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 		return
 	}
 	h.logger.Info("Message sent to user %s\n", zap.String("toUserId", body.ToUserID))
 
+	w.Header().Set("Content-Type", "application/json")
+	w.Write([]byte(`{"dialog_id": "` + dialogID.String() + `"}`))
 	w.WriteHeader(http.StatusOK)
 }

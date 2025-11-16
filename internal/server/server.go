@@ -67,6 +67,7 @@ func (s *HttpServer) Start() error {
 	// // Dialog
 	r.HandleFunc("/send", dialogHandler.SendDialog).Methods("POST")
 	r.HandleFunc("/list", dialogHandler.ListDialog).Methods("POST")
+	r.HandleFunc("/delete", dialogHandler.DeleteDialog).Methods("POST")
 
 	// middlewares
 	r.Use(middlewares.Logger)
