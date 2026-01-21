@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/google/uuid"
 	dt "github.com/tarantool/go-tarantool/v2/datetime"
 
 	"otus/go-server-dialogs/internal/models"
@@ -40,6 +41,7 @@ const spaceName = "dialogs"
 type Repo interface {
 	GetBySecondary(spaceName string, whereClause uint64) ([]any, error)
 	Insert(functionName string, args []any) ([]any, error)
+	Delete(functionName string, args []any) ([]any, error)
 }
 
 type DialogService struct {
@@ -50,7 +52,7 @@ func NewDialogService(repo Repo) *DialogService {
 	return &DialogService{repo: repo}
 }
 
-func (d *DialogService) Send(ctx context.Context, fromUserID, toUserID string, message string) error {
+func (d *DialogService) Send(ctx context.Context, fromUserID, toUserID string, message string, dialog_id uuid.UUID) error {
 	var (
 		ct  dt.Datetime
 		err error
@@ -68,6 +70,7 @@ func (d *DialogService) Send(ctx context.Context, fromUserID, toUserID string, m
 		message,
 		ct,
 		absHashText(fromUserID, toUserID),
+		dialog_id.String(),
 	}
 
 	_, err = d.repo.Insert("dialogs", args)
@@ -98,4 +101,18 @@ func (d *DialogService) List(ctx context.Context, firstUserID, secondUserID stri
 		dialogs = append(dialogs, dialog)
 	}
 	return dialogs, nil
+}
+
+// compensation for SAGA pattern
+func (d *DialogService) Delete(ctx context.Context, dialogID string) error {
+	args := []any{
+		dialogID,
+	}
+
+	_, err := d.repo.Delete("dialogs", args)
+	if err != nil {
+		return fmt.Errorf("delete dialog via Lua function call failed: %w", err)
+	}
+
+	return nil
 }

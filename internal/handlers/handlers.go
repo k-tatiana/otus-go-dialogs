@@ -2,14 +2,17 @@ package handlers
 
 import (
 	"context"
-	"otus/go-server-dialogs/internal/models"
 
+	"github.com/google/uuid"
 	"go.uber.org/zap"
+
+	"otus/go-server-dialogs/internal/models"
 )
 
 type DialogService interface {
-	Send(ctx context.Context, fromUserID, toUserID string, message string) error
+	Send(ctx context.Context, fromUserID, toUserID string, message string, dialog_id uuid.UUID) error
 	List(ctx context.Context, firstUserID, secondUserID string) ([]models.Dialog, error)
+	Delete(ctx context.Context, dialogID string) error
 }
 
 type DialogHandler struct {

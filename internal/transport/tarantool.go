@@ -57,14 +57,15 @@ func internalConfig() []string {
 				{name = 'to_user_id', type = 'string'},
                 {name = 'message', type = 'string'},
                 {name = 'created_at', type = 'datetime'},
-				{name = 'user_pair_hash', type = 'unsigned'}
+				{name = 'user_pair_hash', type = 'unsigned'},
+				{name = 'dialog_id', type = 'string'}
             }
         })`
 
 	// Create a primary index (unique by default)
 	createPrimaryIndex := `
 		box.space.dialogs:create_index('primary', {
-			parts = { 'user_pair_hash', 'created_at' },
+			parts = { 'dialog_id' },
 			type = 'TREE',
 			unique = true
 		})`
@@ -147,4 +148,24 @@ func (r *TarantoolRepository) Close() error {
 	err := r.conn.Close()
 	r.conn = nil
 	return err
+}
+
+func (r *TarantoolRepository) Delete(functionName string, args []any) ([]any, error) {
+	req := trt.NewDeleteRequest(functionName).Key(args)
+
+	// Protect against concurrent Close() and use of the connection.
+	r.mu.RLock()
+	conn := r.conn
+	r.mu.RUnlock()
+
+	if conn == nil {
+		return nil, fmt.Errorf("tarantool connection is closed")
+	}
+
+	fut := conn.Do(req)
+	resp, err := fut.Get()
+	if err != nil {
+		return nil, err
+	}
+	return resp, nil
 }
