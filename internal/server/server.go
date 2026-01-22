@@ -6,6 +6,7 @@ import (
 	"net/http"
 
 	"github.com/gorilla/mux"
+	"github.com/prometheus/client_golang/prometheus/promhttp"
 	"go.uber.org/zap"
 
 	"otus/go-server-dialogs/config"
@@ -46,6 +47,7 @@ func (s *HttpServer) Start() error {
 	logger = logger.With(zap.String("service", "dialog-service"))
 
 	defaultRouter := mux.NewRouter()
+	defaultRouter.Handle("/metrics", promhttp.Handler()).Methods("GET")
 
 	tarantoolRepo, err := transport.NewTarantoolRepository(
 		ctx,
@@ -60,7 +62,8 @@ func (s *HttpServer) Start() error {
 	}
 
 	dialogService := services.NewDialogService(tarantoolRepo)
-	dialogHandler := handlers.NewDialogHandler(dialogService, logger)
+	dialogServiceWithMetrics := services.WrapDialogServiceWithMetrics(dialogService)
+	dialogHandler := handlers.NewDialogHandler(dialogServiceWithMetrics, logger)
 
 	r := defaultRouter.PathPrefix("/api").Subrouter()
 
