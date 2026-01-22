@@ -47,7 +47,6 @@ func (s *HttpServer) Start() error {
 	logger = logger.With(zap.String("service", "dialog-service"))
 
 	defaultRouter := mux.NewRouter()
-	defaultRouter.Use(middlewares.PrometheusRED)
 	defaultRouter.Handle("/metrics", promhttp.Handler()).Methods("GET")
 
 	tarantoolRepo, err := transport.NewTarantoolRepository(
@@ -63,7 +62,8 @@ func (s *HttpServer) Start() error {
 	}
 
 	dialogService := services.NewDialogService(tarantoolRepo)
-	dialogHandler := handlers.NewDialogHandler(dialogService, logger)
+	dialogServiceWithMetrics := services.WrapDialogServiceWithMetrics(dialogService)
+	dialogHandler := handlers.NewDialogHandler(dialogServiceWithMetrics, logger)
 
 	r := defaultRouter.PathPrefix("/api").Subrouter()
 
